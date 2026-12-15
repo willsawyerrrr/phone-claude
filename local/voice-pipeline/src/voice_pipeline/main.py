@@ -5,6 +5,7 @@ from pathlib import Path
 
 from aiohttp import web
 
+from voice_pipeline import telemetry
 from voice_pipeline.config import Settings
 from voice_pipeline.models import SileroVad, SpeakerBank, WhisperTranscriber
 from voice_pipeline.server import Pipeline
@@ -53,4 +54,5 @@ async def serve(settings: Settings) -> None:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    telemetry.configure()
     asyncio.run(serve(Settings.from_env()))

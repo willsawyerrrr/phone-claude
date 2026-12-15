@@ -27,6 +27,7 @@ import type {
   OAuthTokens,
 } from "@modelcontextprotocol/sdk/shared/auth.js";
 import type { AuthConfig } from "./config.js";
+import { logger } from "./logger.js";
 
 const GOOGLE_AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -360,6 +361,7 @@ export function createAuth(
     }
     const email = await googleEmail(code, pending).catch(() => undefined);
     if (email !== config.allowedEmail) {
+      logger.warn("Sign-in rejected: not the allowed Google account");
       res.status(403).type("text").send("This Google account is not allowed.");
       return;
     }

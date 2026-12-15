@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { createApp } from "./app.js";
 import { loadAuthConfig, loadConfig } from "./config.js";
+import { logger } from "./logger.js";
 import type { ConfigResult } from "./server.js";
 import { registerShutdownHandlers } from "./server.js";
 
@@ -26,4 +27,6 @@ const app = createApp(configResult, activeCalls, authConfig);
 
 const port = Number(process.env.MCP_PORT ?? DEFAULT_PORT);
 /** Exported so tests can bind an ephemeral port (`MCP_PORT=0`) and read it back. */
-export const server = app.listen(port, "0.0.0.0");
+export const server = app.listen(port, "0.0.0.0", () =>
+  logger.info("Listening", { port }),
+);

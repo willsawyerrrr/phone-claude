@@ -5,4 +5,7 @@ set -eu
 
 : "${HOST_LAN_IP:?Set HOST_LAN_IP to the public IP of this host}"
 cd "$(dirname "$0")"
+# Telemetry's `service.version`.
+GIT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+export GIT_SHA
 exec docker compose up -d --build "$@"

@@ -56,6 +56,9 @@ services:
       APNS_TEAM_ID: ${APNS_TEAM_ID:-}
       APNS_TOPIC: ${APNS_TOPIC:-dev.willsawyerrrr.phone-claude.voip}
       DEVICE_SECRET: ${SOFTPHONE_PASSWORD:?Set SOFTPHONE_PASSWORD}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${GRAFANA_CLOUD_OTLP_ENDPOINT:+http://alloy:4318}
+      OTEL_RESOURCE_ATTRIBUTES: &otel-resource deployment.environment=production,service.version=${GIT_SHA:-unknown}
+      OTEL_PYTHON_AIOHTTP_SERVER_EXCLUDED_URLS: healthz
     secrets:
       - apns_key
     volumes:
@@ -93,6 +96,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?Set GOOGLE_CLIENT_SECRET}
       ALLOWED_EMAIL: ${ALLOWED_EMAIL:?Set ALLOWED_EMAIL}
       AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${GRAFANA_CLOUD_OTLP_ENDPOINT:+http://alloy:4318}
+      OTEL_RESOURCE_ATTRIBUTES: *otel-resource
 
   # Public HTTPS front for the device endpoint and `mcp-server`; enabled by `COMPOSE_PROFILES=public`.
   caddy:
@@ -118,6 +123,28 @@ services:
     volumes:
       - caddy-data:/data
 
+  # Forwards `mcp-server` and `voice-pipeline` telemetry, and `asterisk` and
+  # `caddy` logs, to Grafana Cloud. Idles until `GRAFANA_CLOUD_OTLP_ENDPOINT`
+  # is set, as do the services' exporters.
+  alloy:
+    build: ./alloy
+    init: true
+    restart: unless-stopped
+    environment:
+      GRAFANA_CLOUD_OTLP_ENDPOINT: ${GRAFANA_CLOUD_OTLP_ENDPOINT:-}
+      GRAFANA_CLOUD_INSTANCE_ID: ${GRAFANA_CLOUD_INSTANCE_ID:-}
+      GRAFANA_CLOUD_API_TOKEN: ${GRAFANA_CLOUD_API_TOKEN:-}
+      GOMEMLIMIT: 160MiB
+    entrypoint: [sh, -c]
+    command:
+      - >-
+        [ -n "$$GRAFANA_CLOUD_OTLP_ENDPOINT" ] || { echo "GRAFANA_CLOUD_OTLP_ENDPOINT unset: not exporting telemetry"; exec sleep infinity; };
+        exec alloy run --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
+    mem_limit: 256m
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+
 secrets:
   apns_key:
     file: ${HOME}/.config/phone-claude/apns_key.p8
@@ -125,3 +152,4 @@ secrets:
 volumes:
   pipeline-data:
   caddy-data:
+  alloy-data:

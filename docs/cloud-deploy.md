@@ -4,7 +4,7 @@ Runs the `local/` stack on one cloud VM for one phone, using DigitalOcean in Syd
 
 ## VM
 
-- x86 Ubuntu LTS droplet in `syd1`, 4 GB RAM minimum (Whisper `base.en`, Piper and Asterisk), e.g. `s-2vcpu-4gb`.
+- x86 Ubuntu LTS droplet in `syd1`, 4 GB RAM minimum (Whisper `base.en`, Pocket TTS, Asterisk, and up to 256 MB for `alloy` once [telemetry](#telemetry) is on), e.g. `s-2vcpu-4gb`.
 - Assign a reserved IP to the droplet; it is the stable public address (`HOST_LAN_IP`).
 - Point `A` records for `phone-claude.willsawyerrrr.dev` (`PUBLIC_HOSTNAME`) and `mcp.phone-claude.willsawyerrrr.dev` (`MCP_PUBLIC_HOSTNAME`) at the reserved IP.
 - Install Docker Engine and the Compose plugin ([docs.docker.com/engine/install](https://docs.docker.com/engine/install/ubuntu/)).
@@ -63,6 +63,7 @@ AUTH_SECRET=<openssl rand -base64 48>
 LOCAL_NET=127.0.0.0/8
 # APNS_* as in local/README.md; copy the .p8 key to ~/.config/phone-claude/apns_key.p8 on
 # the VM and chmod 644 it, so the container's non-root `pipeline` user can read the secret
+# GRAFANA_CLOUD_* as in Telemetry below, to export traces and logs
 ```
 
 Start it with the reserved IP as `HOST_LAN_IP`:
@@ -78,6 +79,27 @@ Running this from a script with no login shell (e.g. a cloud-init `user_data` sc
 `LOCAL_NET` stays loopback only. On a public host every peer is non-local, so Asterisk gives the phone `HOST_LAN_IP` in SIP and SDP; listing a private range would hand it a container address.
 
 Create both `A` records before starting; `caddy` obtains their Let's Encrypt certificates on first start (see [`local/README.md`](../local/README.md#encrypted-calls)). In the phone app, use TLS mode with host `phone-claude.willsawyerrrr.dev` and SIP port `5061`; the app uploads its token to `https://phone-claude.willsawyerrrr.dev/device`; see [`local/README.md`](../local/README.md#pairing-the-soft-phone).
+
+## Telemetry
+
+The `alloy` service ([Grafana Alloy](https://grafana.com/docs/alloy/latest/), config in [`local/alloy/config.alloy`](../local/alloy/config.alloy)) forwards traces and logs to Grafana Cloud's OTLP gateway with one credential set:
+
+- `mcp-server` (Node OpenTelemetry SDK, loaded by `node --import ./dist/telemetry.js`) and `voice-pipeline` (Python SDK, `voice_pipeline/telemetry.py`) export traces and logs over OTLP/HTTP to `http://alloy:4318`, reachable only on the Compose network. Their log records carry the active trace and span IDs. Neither logs the question, the answer, tokens or email addresses.
+- `asterisk` and `caddy` logs are read from Docker (`discovery.docker` + `loki.source.docker`, through the read-only Docker socket) and sent over the same OTLP path. `mcp-server` and `voice-pipeline` output is not read, so it isn't ingested twice.
+
+Every resource has `service.namespace=phone-claude`, `service.name` set to the Compose service, and `deployment.environment=production`; the apps also carry `service.version`, the deployed commit (`up.sh` exports `GIT_SHA`).
+
+Telemetry is off until `.env` sets all three of:
+
+```sh
+GRAFANA_CLOUD_OTLP_ENDPOINT=https://otlp-gateway-prod-<region>.grafana.net/otlp
+GRAFANA_CLOUD_INSTANCE_ID=<stack instance ID>
+GRAFANA_CLOUD_API_TOKEN=<access policy token with logs:write and traces:write>
+```
+
+All three are on the Grafana Cloud stack's OpenTelemetry (OTLP) connection page. Until the endpoint is set, `alloy` sleeps and the apps get no `OTEL_EXPORTER_OTLP_ENDPOINT`, so nothing exports. Re-run `up.sh` after setting them. `alloy` is capped at 256 MB (`GOMEMLIMIT` 160 MiB).
+
+View the data in Grafana Cloud: Explore → Tempo for traces (`ask_by_phone` spans under `mcp-server`, with the HTTP calls to ARI and the pipeline), and Explore → Loki for logs (`{service_namespace="phone-claude"}`, then `service_name`). A log line's trace ID links to its trace.
 
 ## Google OAuth client
 
