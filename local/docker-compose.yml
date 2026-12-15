@@ -21,7 +21,7 @@ services:
       - "${SIP_PORT:-5060}:5060/tcp"
       - "${TLS_PORT:-5061}:5061/tcp"
       - "${RTP_START:-10000}-${RTP_END:-10100}:${RTP_START:-10000}-${RTP_END:-10100}/udp"
-      - "${ARI_BIND_ADDRESS:-127.0.0.1}:${ARI_PORT:-8088}:8088"
+      - "127.0.0.1:8088:8088"
     volumes:
       - caddy-data:/caddy-data:ro
     healthcheck:
@@ -62,7 +62,7 @@ services:
       - pipeline-data:/data
       - ${CAPTURE_DIR:-./captures}:/captures
     ports:
-      - "${PIPELINE_BIND_ADDRESS:-127.0.0.1}:${PIPELINE_PORT:-8080}:8080"
+      - "127.0.0.1:8080:8080"
       - "${DEVICE_BIND_ADDRESS:-${HOST_LAN_IP:?Set HOST_LAN_IP to this machine's LAN IP}}:${DEVICE_PORT:-8081}:8081"
 
   mcp-server:
