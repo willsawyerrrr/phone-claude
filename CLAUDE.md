@@ -53,13 +53,14 @@ APNs VoIP push (`POST /push`, loopback). It speaks the question
 with local Kyutai Pocket TTS (`alba-casual` by default; `TTS_VOICE` selects
 `alba-announcer`, and `local/audition.sh` compares the voices), listens with local VAD + STT, and exposes the `/calls` HTTP
 API; it streams a frame to Asterisk every 20 ms for the whole call because
-Asterisk drops a quiet AudioSocket connection. `ARI_BIND_ADDRESS` and
-`PIPELINE_BIND_ADDRESS` (both loopback by default) set the addresses of the
-ARI and pipeline API ports; `mcp-server` is unpublished on the host, reached
-only through `caddy` at `MCP_PUBLIC_HOSTNAME`. Setting `CAPTURE_DIR` records each listening phase's inbound audio and speech detection under `local/captures/` for
+Asterisk drops a quiet AudioSocket connection. ARI (8088) and the pipeline
+API (8080) are published on the host's loopback only (`mcp-server` reaches
+them over the Compose network; `local/audition.sh call` over an SSH tunnel);
+`mcp-server` is unpublished on the host, reached only through `caddy` at
+`MCP_PUBLIC_HOSTNAME`. Setting `CAPTURE_DIR` records each listening phase's inbound audio and speech detection under `local/captures/` for
 tuning with `local/voice-pipeline/scripts/analyze_capture.py` (off by default; it is the caller's room audio). Speech more than `LOUDNESS_MARGIN_DB` (12) quieter than the loudest in a reply counts as background and doesn't hold the reply open. On the VM
-(`docs/cloud-deploy.md`), `HOST_LAN_IP` is its public IP and
-`ARI_BIND_ADDRESS`/`PIPELINE_BIND_ADDRESS` bind to its Tailscale IP. With `PUBLIC_HOSTNAME`
+(`docs/cloud-deploy.md`), `HOST_LAN_IP` is its public IP, and Tailscale
+carries only SSH (deploys and administration). With `PUBLIC_HOSTNAME`
 set, `asterisk` serves SIP over TLS on
 `TLS_PORT` (5061) with Caddy's certificate (read from the `caddy-data` volume by
 `local/asterisk/start.sh`, which waits for it, copies it readable by `asterisk`

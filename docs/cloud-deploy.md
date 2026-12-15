@@ -1,6 +1,6 @@
 # Cloud deploy
 
-Runs the `local/` stack on one cloud VM for one phone, using DigitalOcean in Sydney (`syd1`) as the example. SIP (TLS), RTP, the HTTPS device endpoint and `mcp-server` (HTTPS, behind OAuth) are public; ARI (`8088`) and the pipeline API (`8080`) are reachable only over Tailscale. `mcp-server` runs on the VM, next to Asterisk and the voice pipeline (reaching them over the Compose network); Claude Code and the Claude app connect to it remotely.
+Runs the `local/` stack on one cloud VM for one phone, using DigitalOcean in Sydney (`syd1`) as the example. SIP (TLS), RTP, the HTTPS device endpoint and `mcp-server` (HTTPS, behind OAuth) are public; Tailscale carries only SSH, for deploys and administration. ARI (`8088`) and the pipeline API (`8080`) are published on the VM's loopback only. `mcp-server` runs on the VM, next to Asterisk and the voice pipeline (reaching them over the Compose network); Claude Code and the Claude app connect to it remotely.
 
 ## VM
 
@@ -16,7 +16,6 @@ Install `tailscaled` on the host, not in Compose:
 ```sh
 curl -fsSL https://tailscale.com/install.sh | sh
 sudo tailscale up --auth-key=<tagged key> --ssh
-tailscale ip -4   # the VM's tailnet IP
 ```
 
 - Create the auth key in the Tailscale admin console with tag `tag:phone-claude-vps` (add the tag to `tagOwners`).
@@ -38,7 +37,7 @@ DigitalOcean Cloud Firewall attached to the droplet, inbound only:
 | UDP      | 10000-10100 | RTP (`RTP_START`-`RTP_END`)   |
 | TCP      | 443         | Device endpoint, `mcp-server` |
 
-Do not open `22`, `80`, `8080`, `8081` or `8088`; SSH goes through Tailscale (`ssh root@<tailnet name>`). Docker publishes ports around the host firewall, so rely on this cloud firewall, and bind ARI and the pipeline to the tailnet IP as below. `mcp-server` is not published on the host; `caddy` reaches it over the Compose network.
+Do not open `22`, `80`, `8080`, `8081` or `8088`; SSH goes through Tailscale (`ssh root@<tailnet name>`). Docker publishes ports around the host firewall, so rely on this cloud firewall. `mcp-server` is not published on the host; `caddy` reaches it over the Compose network.
 
 ## Stack
 
@@ -53,8 +52,6 @@ Set in `.env`:
 ```sh
 SOFTPHONE_PASSWORD=<long random>
 ARI_PASSWORD=<long random>
-ARI_BIND_ADDRESS=<tailnet IP>
-PIPELINE_BIND_ADDRESS=<tailnet IP>
 DEVICE_BIND_ADDRESS=127.0.0.1
 COMPOSE_PROFILES=public
 PUBLIC_HOSTNAME=phone-claude.willsawyerrrr.dev
@@ -74,7 +71,7 @@ Start it with the reserved IP as `HOST_LAN_IP`:
 HOST_LAN_IP=<reserved IP> ./up.sh
 ```
 
-Re-run it with the same value to apply `.env` changes. Start Tailscale first so the tailnet IP exists to bind to.
+Re-run it with the same value to apply `.env` changes.
 
 Running this from a script with no login shell (e.g. a cloud-init `user_data` script) leaves `HOME` unset, so Compose resolves the `apns_key` secret's `${HOME}/.config/phone-claude/apns_key.p8` to the wrong path and the `voice-pipeline` container fails to start. Export `HOME=/root` (or the invoking user's home) before calling `up.sh` in that case.
 

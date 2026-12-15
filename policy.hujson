@@ -6,16 +6,6 @@
       "ip": ["22"],
     },
     {
-      "src": ["wmsawyer2609@gmail.com"],
-      "dst": ["tag:phone-claude-vps"],
-      "ip": ["8080"],
-    },
-    {
-      "src": ["wmsawyer2609@gmail.com"],
-      "dst": ["tag:phone-claude-vps"],
-      "ip": ["8088"],
-    },
-    {
       "src": ["tag:ci"],
       "dst": ["tag:phone-claude-vps"],
       "ip": ["22"],
@@ -47,7 +37,7 @@
   ],
 
   "tagOwners": {
-    // Phone Claude cloud VPS running the Asterisk/voice-pipeline stack (SIP, RTP, HTTPS device endpoint, ARI/pipeline reachable only over Tailscale).
+    // Phone Claude cloud VPS running the Asterisk/voice-pipeline stack (SIP, RTP and HTTPS public; Tailscale carries only SSH).
     "tag:phone-claude-vps": ["wmsawyer2609@gmail.com"],
 
     "tag:ci": ["wmsawyer2609@gmail.com"],

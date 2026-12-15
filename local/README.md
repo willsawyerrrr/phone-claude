@@ -14,7 +14,7 @@ Services:
 
 - **`asterisk`** — the PBX. One PJSIP endpoint (the soft-phone, offering G.722 first, then `ulaw,alaw`), ARI on port 8088, and an `ask-by-phone` dialplan context. An ARI-originated call rings the soft-phone; once answered, extension `700` streams the call's audio over AudioSocket (16 kHz `slin16`) to `voice-pipeline:9092`, keyed by the `CALL_ID` channel variable. `CALL_ID` must be a UUID, and is the connection's ID verbatim. SIP is TLS-only on `TLS_PORT` (5061) and calls require SDES SRTP, so the SIP password and audio are encrypted. See [Encrypted calls](#encrypted-calls).
 - **`caddy`** — terminates HTTPS with automatic Let's Encrypt certificates: for `PUBLIC_HOSTNAME` it proxies only `PUT /device` to `voice-pipeline:8081` (every other path is `404`), and for `MCP_PUBLIC_HOSTNAME` everything to `mcp-server:80`.
-- **`voice-pipeline`** — speaks the question and captures the spoken reply, using local VAD, speech-to-text, and text-to-speech models. Its HTTP API (`:8080`, on `PIPELINE_BIND_ADDRESS`, loopback by default) is what `mcp-server` registers prompts with and polls; AudioSocket (`:9092`) is reachable only inside the Docker network. See [`voice-pipeline/README.md`](voice-pipeline/README.md).
+- **`voice-pipeline`** — speaks the question and captures the spoken reply, using local VAD, speech-to-text, and text-to-speech models. Its HTTP API (`:8080`, published on loopback) is what `mcp-server` registers prompts with and polls; AudioSocket (`:9092`) is reachable only inside the Docker network. See [`voice-pipeline/README.md`](voice-pipeline/README.md).
 - **`mcp-server`** — the MCP server itself, over Streamable HTTP, served publicly by `caddy` at `https://<MCP_PUBLIC_HOSTNAME>/mcp` and unpublished on the host. It is its own OAuth authorization server: `/mcp` needs a bearer token it issued, and only `ALLOWED_EMAIL`, signed in with Google, can authorise one. Reaches `asterisk`/`voice-pipeline` by their Compose service names. See [`../docs/cloud-deploy.md`](../docs/cloud-deploy.md).
 
 The AudioSocket connection is made only once the phone answers.
@@ -31,7 +31,7 @@ docker compose ps                  # asterisk and voice-pipeline should report "
 
 The variables are listed in `.env.example`; only `SOFTPHONE_PASSWORD`, `ARI_PASSWORD`, `PUBLIC_HOSTNAME`, `MCP_PUBLIC_HOSTNAME`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ALLOWED_EMAIL` and `AUTH_SECRET` are required, and the rest default as documented there.
 
-Published ports: SIP `TLS_PORT` (TCP, TLS), RTP `RTP_START`–`RTP_END` (UDP, 1:1), HTTPS (443, the device endpoint and `mcp-server`), ARI `ARI_PORT` on `ARI_BIND_ADDRESS`, and the pipeline API `PIPELINE_PORT` on `PIPELINE_BIND_ADDRESS` (both loopback by default — see [`../docs/cloud-deploy.md`](../docs/cloud-deploy.md) for reaching them over Tailscale instead).
+Published ports: SIP `TLS_PORT` (TCP, TLS), RTP `RTP_START`–`RTP_END` (UDP, 1:1), HTTPS (443, the device endpoint and `mcp-server`), and, on loopback only, ARI (8088) and the pipeline API (8080).
 
 `LOCAL_NET` lists the networks Asterisk treats as local (loopback by default — see [`../docs/cloud-deploy.md`](../docs/cloud-deploy.md) for why).
 
@@ -91,9 +91,11 @@ The image carries two text-to-speech voices (see [`voice-pipeline/README.md`](vo
 ./audition.sh call --prompts all --voices alba-casual,alba-announcer
 ```
 
-`call` needs the stack up and `pnpm install` run at the repo root. Say "repeat" to hear it all again; any other reply ends the call and is printed with the mapping from "Voice one", "Voice two", … to voices.
+`call` needs the stack up and `pnpm install` run at the repo root, and reaches ARI and the pipeline API through an SSH tunnel to the VM over Tailscale (`VPS_SSH`, default `root@phone-claude-vps.tail8e5593.ts.net`). Say "repeat" to hear it all again; any other reply ends the call and is printed with the mapping from "Voice one", "Voice two", … to voices.
 
 ## Placing a test call
+
+On the VM:
 
 ```sh
 curl -u "$ARI_USERNAME:$ARI_PASSWORD" -X POST \
