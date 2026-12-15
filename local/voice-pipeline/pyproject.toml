@@ -10,6 +10,10 @@ dependencies = [
   "httpx[http2]>=0.27",
   "numpy>=2",
   "onnxruntime>=1.20",
+  "opentelemetry-exporter-otlp-proto-http>=1.46.1",
+  "opentelemetry-instrumentation-aiohttp-server>=0.67b1",
+  "opentelemetry-instrumentation-logging>=0.67b1",
+  "opentelemetry-sdk>=1.46.1",
   "sherpa-onnx>=1.13",
   "soxr>=0.5",
 ]

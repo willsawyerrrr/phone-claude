@@ -66,7 +66,14 @@ set, `asterisk` serves SIP over TLS on
 `local/asterisk/start.sh`, which waits for it, copies it readable by `asterisk`
 and restarts Asterisk on renewal) and the endpoint requires SDES SRTP;
 `render-config.sh` also has a plain-SIP branch for when it's unset, unused
-in practice since the VM always sets it. See
+in practice since the VM always sets it. The `alloy` service (Grafana Alloy,
+`local/alloy/config.alloy`) forwards `mcp-server`'s and `voice-pipeline`'s
+OTLP traces and logs (`mcp-server/src/telemetry.ts`, loaded with
+`node --import`; `voice_pipeline/telemetry.py`), plus `asterisk` and `caddy`
+Docker logs, to Grafana Cloud; it idles, and the apps export nothing, until
+`GRAFANA_CLOUD_OTLP_ENDPOINT` is set (`docs/cloud-deploy.md#telemetry`).
+`mcp-server` logs through `src/logger.ts`, which also emits each line as a
+trace-correlated OpenTelemetry log record. See
 `local/README.md` and `local/voice-pipeline/README.md`.
 
 `ios/` is a SwiftUI soft-phone (not a pnpm package; the Xcode project is
@@ -98,6 +105,8 @@ docker run --rm voice-pipeline-test`. The model smoke tests
   with `docker build --target smoke -t voice-pipeline-smoke local/voice-pipeline &&
 docker run --rm voice-pipeline-smoke`.
 - Stack scripts: `shellcheck local/up.sh local/audition.sh local/test-render-config.sh && local/test-render-config.sh`.
+- Alloy config (also in CI's `local-scripts` job):
+  `docker build -t alloy-test local/alloy && docker run --rm alloy-test validate /etc/alloy/config.alloy`.
 - iOS (CI and the TestFlight deploy both pin the `xcode-27` runner and Xcode 27.2, the
   newest GA Xcode on GitHub's runners): in `ios/`, `xcodegen generate`, then
   `xcodebuild test -project PhoneClaude.xcodeproj -scheme PhoneClaude

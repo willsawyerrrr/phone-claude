@@ -27,6 +27,7 @@ updates:
         update-types: [version-update:semver-major]
   - package-ecosystem: docker
     directories:
+      - /local/alloy
       - /local/asterisk
       - /local/caddy
       - /local/voice-pipeline

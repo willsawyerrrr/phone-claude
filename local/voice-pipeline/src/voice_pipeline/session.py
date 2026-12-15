@@ -170,7 +170,7 @@ class CallSession:
                     await self._speak((Segment(NO_INPUT_GOODBYE),))
                 return
 
-            log.info("call %s heard %r", call_id, outcome)
+            log.info("call %s heard a %d-character reply", call_id, len(outcome))
             if REPEAT_PATTERN.search(outcome) and repeats < self._settings.max_repeats:
                 repeats += 1
                 first, *rest = self._record.script

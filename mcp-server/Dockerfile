@@ -18,4 +18,4 @@ COPY mcp-server/package.json mcp-server/
 RUN pnpm install --frozen-lockfile --prod
 COPY --from=build /app/mcp-server/dist mcp-server/dist
 WORKDIR /app/mcp-server
-CMD ["node", "dist/http.js"]
+CMD ["node", "--import", "./dist/telemetry.js", "dist/http.js"]

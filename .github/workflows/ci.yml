@@ -63,6 +63,8 @@ jobs:
       - uses: actions/checkout@v7
       - run: shellcheck local/up.sh local/audition.sh local/test-render-config.sh local/asterisk/render-config.sh local/asterisk/start.sh
       - run: local/test-render-config.sh
+      - run: docker build -t alloy-test local/alloy
+      - run: docker run --rm alloy-test validate /etc/alloy/config.alloy
 
   ios:
     runs-on: xcode-27
