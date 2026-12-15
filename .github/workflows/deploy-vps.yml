@@ -3,7 +3,13 @@ name: Deploy VPS
 on:
   push:
     branches: [main]
-    paths: ["local/**"]
+    paths:
+      - local/**
+      - mcp-server/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - tsconfig.json
   workflow_dispatch:
 
 concurrency: deploy-vps
