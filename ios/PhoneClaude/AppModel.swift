@@ -1,7 +1,6 @@
 import CallKit
 import Observation
 import UIKit
-import os
 
 /// Wires the SIP client to PushKit and CallKit, so calls ring from the lock screen.
 ///
@@ -28,7 +27,6 @@ final class AppModel {
         didSet { callKitPhase = kitCalls.phase }
     }
     @ObservationIgnored private let timeout = InviteTimer()
-    @ObservationIgnored private let log = Logger(subsystem: "dev.willsawyerrrr.phone-claude", category: "app")
 
     private init() {
         callKit.onAnswer = { [weak self] id in self?.userAnswered(id) }
@@ -46,7 +44,11 @@ final class AppModel {
         else { return }
         let config = SIPConfig.load()
         guard config.isComplete else { return }
-        try? client.register(config)
+        do {
+            try client.register(config)
+        } catch {
+            Log.sip.error("Registration failed to start", error: error)
+        }
         sendToken(config)
     }
 
@@ -101,16 +103,22 @@ final class AppModel {
         let complete = SIPConfig.load().isComplete
         let canRegister = enabled && complete
         let application = UIApplication.shared
-        Log.push.notice("handling push \(id, privacy: .public): tracked \(tracked, privacy: .public)")
         Log.push.notice(
-            "registration enabled \(enabled, privacy: .public), config complete \(complete, privacy: .public)")
-        Log.push.notice(
-            "app state \(application.applicationState.rawValue, privacy: .public), protected data available \(application.isProtectedDataAvailable, privacy: .public)"
-        )
+            "Handling push",
+            attributes: [
+                "call.id": .string(id.uuidString),
+                "tracked": .bool(tracked),
+                "registration_enabled": .bool(enabled),
+                "config_complete": .bool(complete),
+                "app_state": .int(application.applicationState.rawValue),
+                "protected_data_available": .bool(application.isProtectedDataAvailable),
+            ])
         callKit.reportIncoming(id, from: Self.caller) { [weak self] error in
             completion()
-            let outcome = error == nil ? "reported" : "failed"
-            Log.push.notice("report outcome \(id, privacy: .public): \(outcome, privacy: .public)")
+            Log.push.notice(
+                "Push handled",
+                attributes: ["call.id": .string(id.uuidString), "outcome": .string(error == nil ? "reported" : "failed")])
+            Telemetry.flushInBackgroundTask()
             guard let self else { return }
             if !tracked {
                 callKit.reportEnded(id, reason: .failed)
@@ -171,12 +179,17 @@ final class AppModel {
         else { return }
         Task { @MainActor [weak self] in
             do {
-                let (_, response) = try await URLSession.shared.data(for: request)
+                let (_, response) = try await URLSession.shared.tracedData(for: request)
                 let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                if status == 204 {
+                    Log.push.info("Device registered")
+                } else {
+                    Log.push.warning("Device registration failed", attributes: ["http.response.status_code": .int(status)])
+                }
                 self?.deviceError = status == 204 ? nil : "Push registration failed (\(status))"
             } catch {
+                Log.push.error("Device registration failed", error: error)
                 self?.deviceError = "Push registration failed: \(error.localizedDescription)"
-                self?.log.error("device registration: \(error.localizedDescription)")
             }
         }
     }

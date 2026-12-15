@@ -147,12 +147,22 @@ final class SIPClient {
 
     /// Answers the ringing call, recording `error` on failure.
     func answer() {
-        do { try call?.accept() } catch { self.error = error.localizedDescription }
+        do {
+            try call?.accept()
+        } catch {
+            Log.sip.error("Answer failed", error: error)
+            self.error = error.localizedDescription
+        }
     }
 
     /// Declines a ringing call or ends an active one, recording `error` on failure.
     func hangUp() {
-        do { try call?.terminate() } catch { self.error = error.localizedDescription }
+        do {
+            try call?.terminate()
+        } catch {
+            Log.sip.error("Hang-up failed", error: error)
+            self.error = error.localizedDescription
+        }
     }
 
     private func handle(_ action: DeregistrationSequence.Action) {
@@ -185,8 +195,12 @@ final class SIPClient {
             }
         }
         switch state {
-        case .Ok: registration = .registered
-        case .Failed: registration = .failed(message)
+        case .Ok:
+            Log.sip.info("Registered")
+            registration = .registered
+        case .Failed:
+            Log.sip.error("Registration failed", attributes: ["reason": .string(message)])
+            registration = .failed(message)
         case .None, .Cleared: registration = .unregistered
         default: registration = .registering
         }
@@ -201,6 +215,7 @@ final class SIPClient {
                 self.call = call
                 onIncoming?(peer)
             } else {
+                Log.sip.notice("Declined a second call as busy")
                 do { try call.decline(reason: .Busy) } catch { self.error = error.localizedDescription }
             }
         case .Connected, .StreamsRunning:

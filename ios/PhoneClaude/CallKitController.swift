@@ -27,20 +27,22 @@ final class CallKitController: NSObject, CXProviderDelegate {
         update.remoteHandle = CXHandle(type: .generic, value: caller)
         update.localizedCallerName = caller
         update.hasVideo = false
-        Log.callKit.notice("reportIncoming start \(id, privacy: .public)")
+        Log.callKit.notice("Reporting incoming call", attributes: ["call.id": .string(id.uuidString)])
         provider.reportNewIncomingCall(with: id, update: update) { error in
             if let error {
                 Log.callKit.error(
-                    "reportIncoming failed \(id, privacy: .public): \(Self.describe(error), privacy: .public)")
+                    "Incoming call report failed",
+                    attributes: ["call.id": .string(id.uuidString), "error": .string(Self.describe(error))])
             } else {
-                Log.callKit.notice("reportIncoming succeeded \(id, privacy: .public)")
+                Log.callKit.notice("Incoming call reported", attributes: ["call.id": .string(id.uuidString)])
             }
             completion(error)
         }
     }
 
     func reportEnded(_ id: UUID, reason: CXCallEndedReason) {
-        Log.callKit.notice("reportEnded \(id, privacy: .public) reason \(reason.rawValue, privacy: .public)")
+        Log.callKit.notice(
+            "Call ended", attributes: ["call.id": .string(id.uuidString), "reason": .int(reason.rawValue)])
         provider.reportCall(with: id, endedAt: nil, reason: reason)
     }
 
@@ -81,28 +83,28 @@ final class CallKitController: NSObject, CXProviderDelegate {
     }
 
     func providerDidReset(_ provider: CXProvider) {
-        Log.callKit.notice("provider reset")
+        Log.callKit.notice("Provider reset")
     }
 
     func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
-        Log.callKit.notice("answer action \(action.callUUID, privacy: .public)")
+        Log.callKit.notice("Answer action", attributes: ["call.id": .string(action.callUUID.uuidString)])
         MainActor.assumeIsolated { onAnswer?(action.callUUID) }
         action.fulfill()
     }
 
     func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
-        Log.callKit.notice("end action \(action.callUUID, privacy: .public)")
+        Log.callKit.notice("End action", attributes: ["call.id": .string(action.callUUID.uuidString)])
         MainActor.assumeIsolated { onEnd?(action.callUUID) }
         action.fulfill()
     }
 
     func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
-        Log.callKit.notice("audio session activated")
+        Log.callKit.notice("Audio session activated")
         MainActor.assumeIsolated { onAudioSession?(true) }
     }
 
     func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
-        Log.callKit.notice("audio session deactivated")
+        Log.callKit.notice("Audio session deactivated")
         MainActor.assumeIsolated { onAudioSession?(false) }
     }
 }
