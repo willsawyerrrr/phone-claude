@@ -128,7 +128,7 @@ docker run --rm voice-pipeline-smoke`.
   `docs/1password-environments.md`. It is not part of `CI Status`.
 
 - `.github/workflows/deploy-vps.yml` runs on pushes to `main` that touch
-  `local/`. It joins the tailnet as `tag:ci` (via `tailscale/github-action`,
+  `local/`, `mcp-server/` or the root workspace files it builds from. It joins the tailnet as `tag:ci` (via `tailscale/github-action`,
   using `TAILSCALE_OAUTH_CLIENT_ID`/`TAILSCALE_OAUTH_CLIENT_SECRET` from the
   Phone Claude Environment), then SSHes to `phone-claude-vps` (the repository
   variables `VPS_TAILNET_HOST` and `VPS_RESERVED_IP`), resets it to
