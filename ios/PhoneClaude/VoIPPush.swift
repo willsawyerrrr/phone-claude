@@ -17,7 +17,7 @@ final class VoIPPush: NSObject, PKPushRegistryDelegate {
     func pushRegistry(
         _ registry: PKPushRegistry, didUpdate pushCredentials: PKPushCredentials, for type: PKPushType
     ) {
-        Log.push.notice("token updated (\(pushCredentials.token.count, privacy: .public) bytes)")
+        Log.push.notice("Token updated", attributes: ["bytes": .int(pushCredentials.token.count)])
         MainActor.assumeIsolated { onToken?(pushCredentials.token) }
     }
 
@@ -25,10 +25,10 @@ final class VoIPPush: NSObject, PKPushRegistryDelegate {
         _ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload,
         for type: PKPushType, completion: @escaping () -> Void
     ) {
-        Log.push.notice("push received (type \(type.rawValue, privacy: .public))")
+        Log.push.notice("Push received", attributes: ["type": .string(type.rawValue)])
         MainActor.assumeIsolated {
             onPush? {
-                Log.push.notice("completion invoked")
+                Log.push.notice("Push completion invoked")
                 completion()
             }
         }
@@ -37,6 +37,6 @@ final class VoIPPush: NSObject, PKPushRegistryDelegate {
 
 extension VoIPPush {
     func pushRegistry(_ registry: PKPushRegistry, didInvalidatePushTokenFor type: PKPushType) {
-        Log.push.notice("token invalidated (type \(type.rawValue, privacy: .public))")
+        Log.push.notice("Token invalidated", attributes: ["type": .string(type.rawValue)])
     }
 }

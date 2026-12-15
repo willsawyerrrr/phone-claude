@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        Log.info("Launched", attributes: ["background": .bool(application.applicationState == .background)])
         _ = AppModel.shared
         return true
     }
@@ -15,6 +16,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 struct PhoneClaudeApp: App {
     @UIApplicationDelegateAdaptor private var delegate: AppDelegate
     @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        Telemetry.bootstrap(namespace: "phone-claude", service: "ios")
+    }
 
     var body: some Scene {
         WindowGroup {

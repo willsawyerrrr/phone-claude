@@ -7,6 +7,12 @@ packages:
   linphone-sdk-swift-ios:
     url: https://github.com/BelledonneCommunications/linphone-sdk-swift-ios
     exactVersion: 5.5.23-novideo
+  OpenTelemetryCore:
+    url: https://github.com/open-telemetry/opentelemetry-swift-core
+    from: 2.6.0
+  OpenTelemetry:
+    url: https://github.com/open-telemetry/opentelemetry-swift
+    from: 2.6.0
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -27,6 +33,10 @@ targets:
     dependencies:
       - package: linphone-sdk-swift-ios
         product: linphonesw
+      - package: OpenTelemetryCore
+        products: [OpenTelemetryApi, OpenTelemetrySdk]
+      - package: OpenTelemetry
+        product: OpenTelemetryProtocolExporterHTTP
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.willsawyerrrr.phone-claude
