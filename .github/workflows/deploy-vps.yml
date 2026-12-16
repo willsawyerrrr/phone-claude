@@ -19,6 +19,8 @@ permissions:
 
 jobs:
   deploy:
+    # Skipped while no VM is provisioned.
+    if: vars.VPS_TAILNET_HOST != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

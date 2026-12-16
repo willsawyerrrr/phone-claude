@@ -148,7 +148,8 @@ docker run --rm voice-pipeline-smoke`.
   `grants` entry (not just the `ssh` section — see `docs/cloud-deploy.md`)
   granting `tag:ci` access to `tag:phone-claude-vps`, and the `ssh` rule
   granting it root. Rebuilding briefly interrupts any in-progress call; it is
-  not part of `CI Status`.
+  not part of `CI Status`. The job is skipped while `VPS_TAILNET_HOST` is
+  unset, i.e. while no VM is provisioned.
 
 - `.github/workflows/tailscale-policy.yml` runs on changes to `policy.hujson`
   (pull request: `tailscale/gitops-acl-action` `test`; push to `main`:

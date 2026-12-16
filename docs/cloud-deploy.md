@@ -4,6 +4,8 @@ Runs the `local/` stack on one cloud VM for one phone, using DigitalOcean in Syd
 
 ## VM
 
+No VM is provisioned. After creating one, set the repository variables `VPS_TAILNET_HOST` (its tailnet hostname) and `VPS_RESERVED_IP` so `deploy-vps.yml` deploys to it; the workflow skips its job while they are unset.
+
 - x86 Ubuntu LTS droplet in `syd1`, 4 GB RAM minimum (Whisper `base.en`, Pocket TTS, Asterisk, and up to 256 MB for `alloy` once [telemetry](#telemetry) is on), e.g. `s-2vcpu-4gb`.
 - Assign a reserved IP to the droplet; it is the stable public address (`HOST_LAN_IP`).
 - Point `A` records for `phone-claude.willsawyerrrr.dev` (`PUBLIC_HOSTNAME`) and `mcp.phone-claude.willsawyerrrr.dev` (`MCP_PUBLIC_HOSTNAME`) at the reserved IP.
