@@ -83,6 +83,13 @@ jobs:
           xcodebuild test -project PhoneClaude.xcodeproj -scheme PhoneClaude \
             -destination "platform=iOS Simulator,id=$udid"
 
+  grafana:
+    uses: willsawyerrrr/platform/.github/workflows/terraform-grafana.yml@main
+    with:
+      workspace: phone-claude-grafana
+    secrets:
+      OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+
   ci-status:
     name: CI Status
     if: always()
@@ -93,6 +100,7 @@ jobs:
       - mcp-server-docker
       - local-scripts
       - ios
+      - grafana
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any job failed or was cancelled

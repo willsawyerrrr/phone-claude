@@ -126,6 +126,10 @@ docker run --rm voice-pipeline-smoke`.
   plus the models) with the build layers cached in the GitHub Actions cache, and
   runs the model smoke tests. `REQUIRE_MODELS` makes them fail rather than
   skip if the models are missing.
+- The `grafana` job runs platform's `terraform-grafana.yml` on `grafana/`
+  (the Grafana dashboards and alerts, `docs/cloud-deploy.md#telemetry`): plan
+  on pull requests, apply on pushes to `main`, never locally. A push to `main`
+  never cancels the CI run before it, so an apply is never interrupted.
 - The `ios` job caches DerivedData, Swift packages included, with platform's
   `xcode-cache` action.
 
