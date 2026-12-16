@@ -20,3 +20,6 @@ ios/PhoneClaude/Info.plist
 ios/build/
 local/audition/
 local/captures/
+
+# Terraform
+.terraform/

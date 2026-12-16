@@ -103,6 +103,8 @@ All three are on the Grafana Cloud stack's OpenTelemetry (OTLP) connection page.
 
 View the data in Grafana Cloud: Explore → Tempo for traces (`ask_by_phone` spans under `mcp-server`, with the HTTP calls to ARI and the pipeline), and Explore → Loki for logs (`{service_namespace="phone-claude"}`, then `service_name`). A log line's trace ID links to its trace.
 
+`grafana/` holds the dashboards and alerts, built with platform's [`grafana-service`](https://github.com/willsawyerrrr/platform/blob/main/docs/terraform.md) module (HCP Terraform workspace `phone-claude-grafana`): `mcp-server` and `voice-pipeline`, each with production error-ratio and p95-latency alerts, and the native `ios`. While no VM is provisioned the server dashboards are empty and their alerts, which treat no data as OK, stay quiet. CI's `grafana` job plans on pull requests and applies on merges to `main`; plan locally with `~/willsawyerrrr.dev/platform/main/scripts/load-env ~/willsawyerrrr.dev/.env -- terraform -chdir=grafana plan` and never apply outside CI.
+
 ## Google OAuth client
 
 `mcp-server` is its own OAuth authorization server for MCP clients and delegates sign-in to Google, admitting only `ALLOWED_EMAIL` (with a verified email). In the Google Cloud Console:
