@@ -88,7 +88,8 @@ or SIP TLS on 5061 with mandatory SDES SRTP and `https://<host>/device`
 for the cloud-hosted stack. It sends its PushKit token to the pipeline's
 device endpoint. It logs through the platform Swift telemetry template
 (`ios/PhoneClaude/Telemetry/`, namespace `phone-claude`, service `ios`), which
-exports to the telemetry relay. See `ios/README.md`.
+exports logs, traces and MetricKit crash and hang reports to the telemetry
+relay. See `ios/README.md`.
 
 ## Build and test
 
